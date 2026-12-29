@@ -1,0 +1,5 @@
+ort.js, ort.wasm   ONNX Runtime Web 1.17.3, Copyright (c) Microsoft Corporation, MIT License
+                   https://github.com/microsoft/onnxruntime
+text.onnx          PaddleOCR PP-OCRv5 mobile recognition (en), Copyright (c) PaddlePaddle Authors, Apache License 2.0
+                   https://github.com/PaddlePaddle/PaddleOCR  (ONNX: RapidOCR; weights stored as float16)
+hand.onnx          Handwritten numbers on site inspection boards. Trained with MNIST, EMNIST and own photos.
