@@ -19,6 +19,7 @@ onmessage = async ev => {
     }
     if (!out.length) return postMessage({e: '讀不出這個檔案：' + bad.join('、') + '。請確認是 DWG 或 DXF，或用 CAD 另存成 2018 版 DWG 再試。'});
     const r = build(out), x = xlsx(r.sheets);
-    postMessage({ok: 1, sum: r.sum, notes: r.notes, bad, x, name: 'CAD轉Excel_' + out[0].name.replace(/\.(dwg|dxf)$/i, '') + (out.length > 1 ? `_等${out.length}份` : '') + '.xlsx'}, [x.buffer]);
+    const beams = out.filter(f => f.kind === 'rebar').map(f => ({name: f.name, floor: f.floor, rows: f.rows.filter(r => !r.t.other).map(r => ({block: (r.t.z || '')[0] || '', big: !!r.t.big, v: r.v})), warn: f.rows.filter(r => !r.t.other && (r.t.warn.length || !r.t.z)).map(r => r.t.n + '：' + (r.t.warn.join('、') || '分不出棟別'))}));
+    postMessage({ok: 1, beams, sum: r.sum, notes: r.notes, bad, x, name: 'CAD轉Excel_' + out[0].name.replace(/\.(dwg|dxf)$/i, '') + (out.length > 1 ? `_等${out.length}份` : '') + '.xlsx'}, [x.buffer]);
   } catch (e) { postMessage({e: '讀圖程式沒有載入成功，請確認網路後再試。'}) }
 };
