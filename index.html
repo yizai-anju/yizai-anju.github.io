@@ -5,6 +5,7 @@ function call(fn,a){return fetch(U,{method:'POST',credentials:'omit',redirect:'f
 function run(ok,no){return new Proxy({},{get:function(_,k){if(k==='withSuccessHandler')return function(f){return run(f,no)};if(k==='withFailureHandler')return function(f){return run(ok,f)};if(!/^api[A-Z]/.test(String(k)))return undefined;return function(){call(k,[].slice.call(arguments)).then(ok,no)}}})}
 function show(h){window.google={script:{run:run(function(){},function(){})}};window.EXT=1;
  h=h.replace('<head>','<head><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="apple-mobile-web-app-title" content="'+T+'"><meta name="robots" content="noindex"><meta name="theme-color" content="#e6f2f3"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">');
+ h=h.replace(/<\/body>(?![\s\S]*<\/body>)/,'<script src="'+new URL('cad/cad.js',location.href).href+'"><\/script></body>');
  document.open();document.write(h);document.close();document.title=T}
 function say(t,again){var m=document.getElementById('m');if(!m)return;m.textContent=t;if(again){var b=document.createElement('button');b.textContent='\u91cd\u65b0\u6574\u7406';b.style.cssText='display:block;margin:16px auto;padding:12px 28px;border:0;border-radius:99px;background:#007b87;color:#fff;font:700 16px sans-serif';b.onclick=function(){location.reload()};m.appendChild(b)}}
 function old(){try{return localStorage.getItem(K)}catch(e){return null}}
