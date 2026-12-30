@@ -55,3 +55,16 @@
   }
   tool = function () { if (TOOL !== 'cad') return old(); TOOL = 'bar'; old(); TOOL = 'cad'; document.querySelectorAll('#main [data-t],[data-t]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-t') === 'cad')) }); var box = document.getElementById('toolBox'); box.replaceChildren(); pane(box) };
 })();
+/* 首頁不放 3D 大樓模型：平面圖移到卡片區，電腦上佔左邊兩列。照片表的模型不變。 */
+(function () {
+  if (typeof homeV !== 'function' || typeof b3card !== 'function') return;
+  var home = homeV, card = b3card;
+  document.head.append(el('style', {text: '@media(min-width:1024px){.hgrid>.hplan{grid-row:span 2}}'}));
+  homeV = function () {
+    b3card = function () { return el('span', {hidden: ''}) };
+    try { home() } finally { b3card = card }
+    var r = document.querySelector('#main .b3row,.b3row'), g = document.querySelector('.hgrid'), p = r && r.querySelector('section'); if (!p || !g) return;
+    p.classList.add('hplan'); g.prepend(p); r.remove();
+  };
+  if (V === 'home' && document.querySelector('.b3row')) draw();
+})();
