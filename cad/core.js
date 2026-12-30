@@ -55,28 +55,30 @@ export function form(db) {
 /* ---- 梁配筋施工圖：只讀設計部分，26 欄 ---- */
 const HEAD = ['梁編號', '位置X', 'Y', '主筋上層號數', '支數左', '中', '右', '主筋下層號數', '支數左', '中', '右', '上層斷筋左', '右', '下層斷筋左', '右', '箍筋號數', '搭接處', '箍筋間距左', '中', '右', '帽蓋交錯配置', '帽蓋90°置樓板側', '腹筋號數', '支數', '搭接：', '主筋入柱(梁)Ldh：'];
 export function rebar(db) {
-  const titles = texts(db, 'TITLE').map(o => { const m = o.t.match(/^(\S+) (C?[BGbg]\d+[a-z]?(?:-\d+)?) ?\((\d+)[xX](\d+)\)/); return m && {x: o.x, y: o.y, fl: m[1], n: m[2], size: m[3] + 'x' + m[4], st: [], bars: [], cut: [], warn: []} }).filter(Boolean);
+  const titles = texts(db, 'TITLE').map(o => { const m = o.t.match(/^(.*?)\s*(C?[BGbg]\d+[a-z]?(?:-\d+)?) ?\((\d+)[xX](\d+)\)/); return m && {x: o.x, y: o.y, fl: m[1], n: m[2], size: m[3] + 'x' + m[4], st: [], bars: [], cut: [], warn: []} }).filter(Boolean);
   const dims = l => db.entities.filter(e => e.type === 'DIMENSION' && e.layer === l && e.subDefinitionPoint1 && e.subDefinitionPoint2).map(e => { const a = e.subDefinitionPoint1.x, b = e.subDefinitionPoint2.x; return {lo: Math.min(a, b), hi: Math.max(a, b), x: (a + b) / 2, y: (e.definitionPoint || e.textPoint).y, t: clean(e.text), v: e.measurement || Math.abs(a - b)} });
-  const row = (x, y, reach) => titles.filter(t => y > t.y + 30 && y < t.y + 320 && Math.abs(x - t.x) < reach);
+  /* 上下兩支畫得很近時，上緣到上面那支的圖名為止 */
+  for (const t of titles) t.top = Math.min(t.y + 320, ...titles.filter(u => u.y > t.y + 100 && Math.abs(u.x - t.x) < 600).map(u => u.y + 15));
+  const row = (x, y, reach, low = 30) => titles.filter(t => y > t.y + low && y < t.top && Math.abs(x - t.x) < reach);
   /* 梁跨由自己的箍筋標註決定 */
   for (const d of dims('NBAR')) { const m = d.t.match(/(?:^|-)(\d*#\d+@\d+)/); if (!m) continue; const t = near(d.x, row(d.x, d.y, 700), o => o.x); if (t) t.st.push({...d, s: m[1]}) }
   for (const t of titles) if (t.st.length) { t.lo = Math.min(...t.st.map(d => d.lo)); t.hi = Math.max(...t.st.map(d => d.hi)); t.mid = t.st.reduce((s, d) => s + d.y, 0) / t.st.length }
   const out = (t, x) => x < t.lo ? t.lo - x : x > t.hi ? x - t.hi : 0;
-  const own = (x, y) => row(x, y, 900).filter(t => t.st.length && out(t, x) <= 60).sort((a, b) => out(a, x) - out(b, x) || Math.abs(a.x - x) - Math.abs(b.x - x))[0];
+  const own = (x, y, low) => row(x, y, 900, low).filter(t => t.st.length && out(t, x) <= 60).sort((a, b) => out(a, x) - out(b, x) || Math.abs(a.x - x) - Math.abs(b.x - x))[0];
   for (const o of texts(db, 'NBAR')) { const m = o.t.match(/^(\d+)-(#\d+)( ?\(?E\.?F\.?\)?)?$/i), t = m && own(o.x, o.y); if (t) t.bars.push({n: +m[1], b: m[2], web: !!m[3], x: o.x, y: o.y}) }
-  for (const d of dims('DIMS')) { if (d.v < 20) continue; const t = own(d.x, d.y); if (t) t.cut.push(d) }
+  for (const d of dims('DIMS')) { if (d.v < 20) continue; const t = own(d.x, d.y, 15); if (t) t.cut.push(d) }
   const rl = []; for (const e of db.entities) if (e.layer === 'RBAR') { const p = e.type === 'LINE' ? [e.startPoint, e.endPoint] : e.vertices || []; for (let i = 1; i < p.length; i++) if (Math.abs(p[i].y - p[i - 1].y) < 1 && Math.abs(p[i].x - p[i - 1].x) > 20) rl.push({lo: Math.min(p[i].x, p[i - 1].x), hi: Math.max(p[i].x, p[i - 1].x), y: p[i].y}) }
   const grid = texts(db, 'S-GRID-IDEN').filter(o => /^[XY]?\d+'?$/.test(o.t)), ok = texts(db).filter(o => o.t === 'OK');
   /* A／B 棟：x 方向的大空隙分兩群，有 B7-0 或 G0-1 這種小號的是 B 棟 */
   const xs = titles.map(t => t.x).sort((a, b) => a - b); let cutX = null, gap = 8000; for (let i = 1; i < xs.length; i++) if (xs[i] - xs[i - 1] > gap) { gap = xs[i] - xs[i - 1]; cutX = (xs[i] + xs[i - 1]) / 2 }
   const isB = t => /^C?(B\d+-\d|G\d-\d+)$/.test(t.n), nL = titles.filter(t => cutX != null && t.x < cutX && isB(t)).length, nR = titles.filter(t => cutX != null && t.x > cutX && isB(t)).length;
   for (const t of titles) t.z = cutX == null ? '' : (t.x < cutX) === (nL >= nR) ? 'B棟' : 'A棟';
-  /* 梁串與 OK：1 對 1，由近到遠；整張沒有 OK 就用大小寫分大小梁 */
+  /* 梁串與 OK：OK 在圖框左下，離第一支梁約 (2800, 1500)；1 對 1，由近到遠；整張沒有 OK 就用大小寫分大小梁 */
   const key = t => t.n.replace(/^C/, '').match(/^[A-Za-z]+\d+/)[0], ch = [];
   for (const t of [...titles].sort((a, b) => a.x - b.x)) { const c = ch.find(c => { const l = c[c.length - 1]; return Math.abs(l.y - t.y) <= 60 && t.x - l.x <= 1000 && key(l) === key(t) }); c ? c.push(t) : ch.push([t]) }
-  const pr = []; ok.forEach((o, i) => ch.forEach((c, j) => pr.push([Math.hypot(o.x - c[0].x, o.y - c[0].y), i, j]))); pr.sort((a, b) => a[0] - b[0]); const uo = {}, uc = {};
+  const pr = []; ok.forEach((o, i) => ch.forEach((c, j) => { const d = Math.hypot(c[0].x - o.x - 2800, c[0].y - o.y - 1500); if (d < 1300) pr.push([d, i, j]) })); pr.sort((a, b) => a[0] - b[0]); const uo = {}, uc = {};
   for (const [, i, j] of pr) if (!uo[i] && !uc[j]) uo[i] = uc[j] = 1;
-  ch.forEach((c, j) => c.forEach(t => t.big = ok.length ? !!uc[j] : /^C?[BG]/.test(t.n)));
+  ch.forEach((c, j) => c.forEach(t => t.big = Object.keys(uc).length ? !!uc[j] : /^C?[BG]/.test(t.n)));
   const rows = titles.map(t => {
     if (!t.st.length) { t.warn.push('找不到箍筋標註，整支沒有讀'); return {t, v: [t.n, ...Array(25).fill('')]} }
     const w = t.hi - t.lo, side = x => { const f = (x - t.lo) / w; return f < 1 / 3 ? 0 : f > 2 / 3 ? 2 : 1 };
@@ -92,12 +94,17 @@ export function rebar(db) {
     for (const d of t.cut.filter(d => d.y < t.mid)) cd[half(d.x)] = rnd(d.v);
     const rb = rl.filter(l => l.y < t.mid && l.y > t.y + 30 && l.hi > t.lo - 60 && l.lo < t.hi + 60), rlow = Math.min(...rb.map(l => l.y)), c = (t.lo + t.hi) / 2;
     [0, 1].forEach(h => { if (cd[h] !== '' || !D.own[h * 2] || !D.own[1]) return; const g = rb.filter(l => l.y - rlow < 3 && !(l.lo < c && l.hi > c) && l.hi - l.lo <= .6 * w && half((l.lo + l.hi) / 2) === h).map(l => l.hi - l.lo); if (g.length) cd[h] = rnd(Math.max(...g)) });
-    const web = t.bars.filter(b => b.web), m = t.n.replace(/^C/, '').match(/^([BGbg])(\d+)/), gl = grid.filter(o => o.y < t.y && o.y > t.y - 260), a = near(t.lo, gl, o => o.x), b = near(t.hi, gl, o => o.x);
+    const web = t.bars.filter(b => b.web), m = t.n.replace(/^C/, '').match(/^([BGbg])(\d+)/), gl = grid.filter(o => o.y < t.y && o.y > t.y - 300), a = near(t.lo, gl, o => o.x), b = near(t.hi, gl, o => o.x);
     let span = ''; if (a && b && a !== b && Math.abs(a.x - t.lo) < 200 && Math.abs(b.x - t.hi) < 200) { const g = [a, b].map(o => o.t.replace(/^[XY]/, '')); g.sort((p, q) => (parseFloat(p) - (/'/.test(p) ? .5 : 0)) - (parseFloat(q) - (/'/.test(q) ? .5 : 0))); span = g.join('-') }
     const xB = /b/i.test(m[1]);
     return {t, v: [t.n, xB ? m[2] : span, xB ? span : m[2], ...U.v, ...D.v, ...cu, ...cd, (S[1] || S[0]).replace(/^\d*(#\d+)@.*/, '$1'), 10, ...S, '', '', web.length ? web[0].b : '', web.length ? web.reduce((s, b) => s + b.n * 2, 0) : '', '', '']};
   });
-  return {kind: 'rebar', rows, floor: titles[0] ? titles[0].fl : '', okN: ok.length};
+  /* 圖名前面的樓層：最多的單一樓層就是這張圖的樓層；其他如 2F-13F、3F,6F,9F,12F 要包含它才算 */
+  const lv = s => { const m = s.match(/^(R)?(\d+)F$/); return m ? +m[2] + (m[1] ? 100 : 0) : null }, cnt = {}; for (const t of titles) if (lv(t.fl) != null) cnt[t.fl] = (cnt[t.fl] || 0) + 1;
+  const floor = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0] || '', f = lv(floor);
+  const has = s => { const p = s.split(/[\s,、]+/).filter(Boolean).map(q => q.split(/[-~～]/).map(lv)); return !p.length || p.some(q => q.includes(null)) || p.some(q => f >= q[0] && f <= q[q.length - 1]) };
+  for (const t of titles) t.other = f != null && !has(t.fl);
+  return {kind: 'rebar', rows, floor, okN: ok.length};
 }
 
 /* ---- 組成 Excel 分頁 ---- */
@@ -118,10 +125,11 @@ export function build(files) {
   }
   for (const f of cur) for (const b of f.bad) chk.push([f.name, '', '認不出的標註：' + b]);
   for (const f of R) {
-    const pre = R.length > 1 ? f.floor : '', G = {}; for (const r of f.rows) (G[(r.t.z || '') + (r.t.big ? '大梁' : '小梁')] = G[(r.t.z || '') + (r.t.big ? '大梁' : '小梁')] || []).push(r);
+    const pre = R.length > 1 ? f.floor : '', G = {}, use = f.rows.filter(r => !r.t.other), oth = f.rows.filter(r => r.t.other); for (const r of use) (G[(r.t.z || '') + (r.t.big ? '大梁' : '小梁')] = G[(r.t.z || '') + (r.t.big ? '大梁' : '小梁')] || []).push(r);
     for (const k of Object.keys(G).sort()) sheets.push({name: (pre + k).slice(0, 31), head: HEAD, rows: G[k].sort((a, b) => cmp([a.t.n, a.t.x], [b.t.n, b.t.x])).map(r => r.v)});
-    sum.push([f.floor + ' 梁配筋', f.rows.length]); for (const r of f.rows) for (const w of r.t.warn) chk.push([f.name, r.t.n, w]);
-    notes.push('梁配筋：試用中，還沒有用真的施工圖驗證過，請逐支對圖再使用。', '梁配筋：兩端沒標的支數、箍筋間距，用中間的值補；搭接處固定填 10；帽蓋、搭接、Ldh 圖上沒有，留空。');
+    if (oth.length) sheets.push({name: (pre + '其他樓層的梁').slice(0, 31), head: ['圖上標示樓層', '棟別', ...HEAD], rows: oth.map(r => [r.t.fl, r.t.z, ...r.v])});
+    sum.push([f.floor + ' 梁配筋', use.length]); if (oth.length) sum.push(['其他樓層的梁（未計入）', oth.length]); for (const r of use) for (const w of r.t.warn) chk.push([f.name, r.t.n, w]);
+    notes.push('梁配筋：試用中，請抽查對圖再使用。圖上同編號的梁可能只畫一次，支數以平面圖為準。', '梁配筋：兩端沒標的支數、箍筋間距，用中間的值補；搭接處固定填 10；帽蓋、搭接、Ldh 圖上沒有，留空。');
   }
   for (const f of O) { sheets.push({name: ('文字_' + f.name.replace(/\.(dwg|dxf)$/i, '')).replace(/[\\/*?:[\]]/g, ' ').slice(0, 28), head: ['圖層', '文字', 'X', 'Y'], rows: f.rows}); sum.push([f.name + ' 文字', f.rows.length]) }
   if (O.length) notes.push('認不出構件的圖（例如剖面圖），只列出圖上全部文字和位置。');
