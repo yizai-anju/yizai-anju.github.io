@@ -253,7 +253,7 @@ pub fn jump(k: &str) {
     let n = if let Some(i) = k.strip_prefix("photo") { let i = rules::num(i); find("#pDet .shots").and_then(|b| b.children().item(if i.is_finite() { i as u32 } else { 0 })).and_then(|c| c.query_selector(".file").ok().flatten()).map(JsValue::from) } else { field(k).map(JsValue::from) };
     if let Some(n) = n { call("flash", &[n]); }
 }
-fn later(ms: i32, f: impl FnOnce() + 'static) { let _ = web_sys::window().unwrap().set_timeout_with_callback_and_timeout_and_arguments_0(go(f).unchecked_ref(), ms); }
+pub fn later(ms: i32, f: impl FnOnce() + 'static) { let _ = web_sys::window().unwrap().set_timeout_with_callback_and_timeout_and_arguments_0(go(f).unchecked_ref(), ms); }
 
 /// 上次送出後斷線，可能其實有存到：先找一樣的接著用，不會重複登記
 pub async fn once(s: &J, have: Vec<J>, fetch: Vec<JsValue>, pick: &str, x: &J, ks: &[&str]) -> Result<Option<J>, JsValue> {
