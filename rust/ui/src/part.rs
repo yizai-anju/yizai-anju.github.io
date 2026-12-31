@@ -105,7 +105,7 @@ pub fn dirty(s: &J) -> bool { method(&s.g("sh"), "dirty", &[]).map(|v| v.yes()).
 pub fn count(s: &J) -> f64 { method(&s.g("sh"), "count", &[]).map(|v| v.num()).unwrap_or(0.0) }
 
 /// 自檢白板：只有空白版
-fn board() -> Option<El> {
+pub fn board() -> Option<El> {
     let k = kind(); if !["柱", "續接", "板", "鋁柱", "鋁牆", "支撐"].contains(&k.as_str()) { return None }
     let (p, b, s) = (spec(&k), block(), cur()); let (t, u) = (p.s("t"), p.s("u")); let o = call("xout", &[format!("board{k}").into()]);
     let op = |v: &str, t: String| txt("option", &t).a("value", v);

@@ -151,6 +151,28 @@ const CLOSURE_DTORS = (typeof FinalizationRegistry === 'undefined')
     wasm.__wbindgen_export_3.get(state.dtor)(state.a, state.b)
 });
 
+function makeClosure(arg0, arg1, dtor, f) {
+    const state = { a: arg0, b: arg1, cnt: 1, dtor };
+    const real = (...args) => {
+        // First up with a closure we increment the internal reference
+        // count. This ensures that the Rust closure environment won't
+        // be deallocated while we're invoking it.
+        state.cnt++;
+        try {
+            return f(state.a, state.b, ...args);
+        } finally {
+            if (--state.cnt === 0) {
+                wasm.__wbindgen_export_3.get(state.dtor)(state.a, state.b);
+                state.a = 0;
+                CLOSURE_DTORS.unregister(state);
+            }
+        }
+    };
+    real.original = state;
+    CLOSURE_DTORS.register(real, state, state);
+    return real;
+}
+
 function makeMutClosure(arg0, arg1, dtor, f) {
     const state = { a: arg0, b: arg1, cnt: 1, dtor };
     const real = (...args) => {
@@ -503,6 +525,112 @@ export function chkDraw() {
 }
 
 /**
+ * @param {any} l
+ * @returns {any}
+ */
+export function bayList(l) {
+    const ret = wasm.bayList(addHeapObject(l));
+    return takeObject(ret);
+}
+
+/**
+ * @param {any} b
+ * @returns {any}
+ */
+export function bayBox(b) {
+    const ret = wasm.bayBox(addHeapObject(b));
+    return takeObject(ret);
+}
+
+/**
+ * @param {number} x
+ * @param {number} y
+ * @returns {any}
+ */
+export function colBox(x, y) {
+    const ret = wasm.colBox(x, y);
+    return takeObject(ret);
+}
+
+/**
+ * @param {number} x
+ * @param {number} y
+ * @returns {string}
+ */
+export function placeAt(x, y) {
+    let deferred1_0;
+    let deferred1_1;
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        wasm.placeAt(retptr, x, y);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        deferred1_0 = r0;
+        deferred1_1 = r1;
+        return getStringFromWasm0(r0, r1);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+        wasm.__wbindgen_export_4(deferred1_0, deferred1_1, 1);
+    }
+}
+
+/**
+ * @param {number} x
+ * @returns {string}
+ */
+export function blockAt(x) {
+    let deferred1_0;
+    let deferred1_1;
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        wasm.blockAt(retptr, x);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        deferred1_0 = r0;
+        deferred1_1 = r1;
+        return getStringFromWasm0(r0, r1);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+        wasm.__wbindgen_export_4(deferred1_0, deferred1_1, 1);
+    }
+}
+
+/**
+ * @param {any} tg
+ * @param {string} f
+ * @returns {any}
+ */
+export function tgBox(tg, f) {
+    const ptr0 = passStringToWasm0(f, wasm.__wbindgen_export_1, wasm.__wbindgen_export_2);
+    const len0 = WASM_VECTOR_LEN;
+    const ret = wasm.tgBox(addHeapObject(tg), ptr0, len0);
+    return takeObject(ret);
+}
+
+/**
+ * @param {number} x
+ * @param {number} y
+ * @param {string} f
+ * @param {number | null} [m]
+ * @returns {any}
+ */
+export function near(x, y, f, m) {
+    const ptr0 = passStringToWasm0(f, wasm.__wbindgen_export_1, wasm.__wbindgen_export_2);
+    const len0 = WASM_VECTOR_LEN;
+    const ret = wasm.near(x, y, ptr0, len0, !isLikeNone(m), isLikeNone(m) ? 0 : m);
+    return takeObject(ret);
+}
+
+/**
+ * @param {any} p
+ * @returns {any}
+ */
+export function blk(p) {
+    const ret = wasm.blk(addHeapObject(p));
+    return takeObject(ret);
+}
+
+/**
  * @param {any} b
  * @param {any} u
  * @returns {any}
@@ -559,8 +687,267 @@ export function wordOpen(k) {
     wasm.wordOpen(ptr0, len0);
 }
 
+/**
+ * @returns {any}
+ */
+export function bboxes() {
+    const ret = wasm.bboxes();
+    return takeObject(ret);
+}
+
+/**
+ * @param {string} f
+ * @returns {any}
+ */
+export function bays(f) {
+    const ptr0 = passStringToWasm0(f, wasm.__wbindgen_export_1, wasm.__wbindgen_export_2);
+    const len0 = WASM_VECTOR_LEN;
+    const ret = wasm.bays(ptr0, len0);
+    return takeObject(ret);
+}
+
+/**
+ * @param {any} o
+ * @returns {any}
+ */
+export function planBox(o) {
+    const ret = wasm.planBox(addHeapObject(o));
+    return takeObject(ret);
+}
+
+/**
+ * @param {string} f
+ */
+export function plan1(f) {
+    const ptr0 = passStringToWasm0(f, wasm.__wbindgen_export_1, wasm.__wbindgen_export_2);
+    const len0 = WASM_VECTOR_LEN;
+    wasm.plan1(ptr0, len0);
+}
+
+/**
+ * @param {any} p
+ * @param {any} up
+ * @param {any} down
+ * @returns {any}
+ */
+export function fsBtns(p, up, down) {
+    const ret = wasm.fsBtns(addHeapObject(p), addHeapObject(up), addHeapObject(down));
+    return takeObject(ret);
+}
+
+export function fsEnd() {
+    wasm.fsEnd();
+}
+
+/**
+ * @returns {any}
+ */
+export function phPills() {
+    const ret = wasm.phPills();
+    return takeObject(ret);
+}
+
+/**
+ * @param {string} t
+ * @returns {any}
+ */
+export function xpicks(t) {
+    const ptr0 = passStringToWasm0(t, wasm.__wbindgen_export_1, wasm.__wbindgen_export_2);
+    const len0 = WASM_VECTOR_LEN;
+    const ret = wasm.xpicks(ptr0, len0);
+    return takeObject(ret);
+}
+
+/**
+ * @param {string} t
+ */
+export function xwait(t) {
+    const ptr0 = passStringToWasm0(t, wasm.__wbindgen_export_1, wasm.__wbindgen_export_2);
+    const len0 = WASM_VECTOR_LEN;
+    wasm.xwait(ptr0, len0);
+}
+
+/**
+ * @param {string} k
+ * @returns {any}
+ */
+export function xout(k) {
+    const ptr0 = passStringToWasm0(k, wasm.__wbindgen_export_1, wasm.__wbindgen_export_2);
+    const len0 = WASM_VECTOR_LEN;
+    const ret = wasm.xout(ptr0, len0);
+    return takeObject(ret);
+}
+
+/**
+ * @param {any} id
+ * @returns {any}
+ */
+export function xlog(id) {
+    const ret = wasm.xlog(addHeapObject(id));
+    return takeObject(ret);
+}
+
+/**
+ * @param {any} b
+ * @param {any} e
+ * @param {string | null} [t]
+ */
+export function sfail(b, e, t) {
+    var ptr0 = isLikeNone(t) ? 0 : passStringToWasm0(t, wasm.__wbindgen_export_1, wasm.__wbindgen_export_2);
+    var len0 = WASM_VECTOR_LEN;
+    wasm.sfail(addHeapObject(b), addHeapObject(e), ptr0, len0);
+}
+
+/**
+ * @param {any} n
+ */
+export function flash(n) {
+    wasm.flash(addHeapObject(n));
+}
+
+/**
+ * @returns {any}
+ */
+export function tipBar() {
+    const ret = wasm.tipBar();
+    return takeObject(ret);
+}
+
+/**
+ * @param {any} n
+ */
+export function toDet(n) {
+    wasm.toDet(addHeapObject(n));
+}
+
 export function home() {
     wasm.home();
+}
+
+/**
+ * @param {any} sh
+ * @param {any} e
+ */
+export function nearHit(sh, e) {
+    wasm.nearHit(addHeapObject(sh), addHeapObject(e));
+}
+
+/**
+ * @param {any} m
+ * @param {any} bad
+ */
+export function toast(m, bad) {
+    wasm.toast(addHeapObject(m), addHeapObject(bad));
+}
+
+/**
+ * @param {any} b
+ * @param {string} t
+ * @param {any} f
+ * @returns {any}
+ */
+export function busy(b, t, f) {
+    const ptr0 = passStringToWasm0(t, wasm.__wbindgen_export_1, wasm.__wbindgen_export_2);
+    const len0 = WASM_VECTOR_LEN;
+    const ret = wasm.busy(addHeapObject(b), ptr0, len0, addHeapObject(f));
+    return takeObject(ret);
+}
+
+/**
+ * @param {any} t
+ * @param {any} s
+ * @param {any} b
+ * @param {boolean | null} [keep]
+ * @returns {any}
+ */
+export function modal(t, s, b, keep) {
+    const ret = wasm.modal(addHeapObject(t), addHeapObject(s), addHeapObject(b), isLikeNone(keep) ? 0xFFFFFF : keep ? 1 : 0);
+    return takeObject(ret);
+}
+
+/**
+ * @param {string} t
+ * @param {string} x
+ * @param {any} f
+ */
+export function askVoid(t, x, f) {
+    const ptr0 = passStringToWasm0(t, wasm.__wbindgen_export_1, wasm.__wbindgen_export_2);
+    const len0 = WASM_VECTOR_LEN;
+    const ptr1 = passStringToWasm0(x, wasm.__wbindgen_export_1, wasm.__wbindgen_export_2);
+    const len1 = WASM_VECTOR_LEN;
+    wasm.askVoid(ptr0, len0, ptr1, len1, addHeapObject(f));
+}
+
+/**
+ * @param {any} f
+ */
+export function leave(f) {
+    wasm.leave(addHeapObject(f));
+}
+
+/**
+ * @param {any} f
+ */
+export function askName(f) {
+    wasm.askName(addHeapObject(f));
+}
+
+export function head() {
+    wasm.head();
+}
+
+/**
+ * @param {string} n
+ * @param {string} s
+ */
+export function big(n, s) {
+    const ptr0 = passStringToWasm0(n, wasm.__wbindgen_export_1, wasm.__wbindgen_export_2);
+    const len0 = WASM_VECTOR_LEN;
+    const ptr1 = passStringToWasm0(s, wasm.__wbindgen_export_1, wasm.__wbindgen_export_2);
+    const len1 = WASM_VECTOR_LEN;
+    wasm.big(ptr0, len0, ptr1, len1);
+}
+
+/**
+ * @param {any} u
+ * @param {any} ks
+ * @returns {any}
+ */
+export function lookX(u, ks) {
+    const ret = wasm.lookX(addHeapObject(u), addHeapObject(ks));
+    return takeObject(ret);
+}
+
+/**
+ * @param {any} l
+ * @param {any} h
+ * @param {any} g
+ * @param {any} ks
+ * @returns {any}
+ */
+export function shotBox(l, h, g, ks) {
+    const ret = wasm.shotBox(addHeapObject(l), addHeapObject(h), addHeapObject(g), addHeapObject(ks));
+    return takeObject(ret);
+}
+
+/**
+ * @param {string} t
+ * @param {any} id
+ * @returns {any}
+ */
+export function shotGet(t, id) {
+    const ptr0 = passStringToWasm0(t, wasm.__wbindgen_export_1, wasm.__wbindgen_export_2);
+    const len0 = WASM_VECTOR_LEN;
+    const ret = wasm.shotGet(ptr0, len0, addHeapObject(id));
+    return takeObject(ret);
+}
+
+/**
+ * @returns {any}
+ */
+export function pboard() {
+    const ret = wasm.pboard();
+    return takeObject(ret);
 }
 
 export function tool() {
@@ -870,26 +1257,43 @@ function __wbg_adapter_38(arg0, arg1, arg2) {
     wasm.__wbindgen_export_5(arg0, arg1, addHeapObject(arg2));
 }
 
-function __wbg_adapter_41(arg0, arg1, arg2, arg3, arg4, arg5) {
-    const ret = wasm.__wbindgen_export_6(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3), addHeapObject(arg4), addHeapObject(arg5));
+function __wbg_adapter_41(arg0, arg1, arg2, arg3) {
+    const ret = wasm.__wbindgen_export_6(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
     return takeObject(ret);
 }
 
-function __wbg_adapter_44(arg0, arg1, arg2, arg3, arg4) {
-    wasm.__wbindgen_export_7(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3), addHeapObject(arg4));
+function __wbg_adapter_44(arg0, arg1, arg2) {
+    wasm.__wbindgen_export_7(arg0, arg1, addHeapObject(arg2));
 }
 
 function __wbg_adapter_47(arg0, arg1, arg2, arg3) {
-    wasm.__wbindgen_export_8(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
+    wasm.__wbindgen_export_8(arg0, arg1, arg2, arg3);
 }
 
-function __wbg_adapter_54(arg0, arg1) {
-    const ret = wasm.__wbindgen_export_9(arg0, arg1);
+function __wbg_adapter_50(arg0, arg1) {
+    wasm.__wbindgen_export_9(arg0, arg1);
+}
+
+function __wbg_adapter_53(arg0, arg1, arg2, arg3, arg4, arg5) {
+    const ret = wasm.__wbindgen_export_10(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3), addHeapObject(arg4), addHeapObject(arg5));
     return takeObject(ret);
 }
 
-function __wbg_adapter_57(arg0, arg1) {
-    wasm.__wbindgen_export_10(arg0, arg1);
+function __wbg_adapter_56(arg0, arg1, arg2, arg3, arg4) {
+    wasm.__wbindgen_export_11(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3), addHeapObject(arg4));
+}
+
+function __wbg_adapter_59(arg0, arg1, arg2, arg3) {
+    wasm.__wbindgen_export_12(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
+}
+
+function __wbg_adapter_66(arg0, arg1) {
+    const ret = wasm.__wbindgen_export_13(arg0, arg1);
+    return takeObject(ret);
+}
+
+function __wbg_adapter_69(arg0, arg1) {
+    wasm.__wbindgen_export_14(arg0, arg1);
 }
 
 const __wbindgen_enum_WorkerType = ["classic", "module"];
@@ -934,6 +1338,9 @@ function __wbg_get_imports() {
     };
     imports.wbg.__wbg_addEventListener_90e553fdce254421 = function() { return handleError(function (arg0, arg1, arg2, arg3) {
         getObject(arg0).addEventListener(getStringFromWasm0(arg1, arg2), getObject(arg3));
+    }, arguments) };
+    imports.wbg.__wbg_add_9b5191a4a4f767dc = function() { return handleError(function (arg0, arg1, arg2) {
+        getObject(arg0).add(getStringFromWasm0(arg1, arg2));
     }, arguments) };
     imports.wbg.__wbg_after_7474586172c50ce7 = function() { return handleError(function (arg0, arg1) {
         getObject(arg0).after(getObject(arg1));
@@ -997,6 +1404,9 @@ function __wbg_get_imports() {
         const ret = getObject(arg0).classList;
         return addHeapObject(ret);
     };
+    imports.wbg.__wbg_clearTimeout_b2651b7485c58446 = function(arg0, arg1) {
+        getObject(arg0).clearTimeout(arg1);
+    };
     imports.wbg.__wbg_click_c52d7bdb3b6dc9c3 = function(arg0) {
         getObject(arg0).click();
     };
@@ -1023,6 +1433,10 @@ function __wbg_get_imports() {
     imports.wbg.__wbg_cos_cbb4f34512fdbc86 = function(arg0) {
         const ret = Math.cos(arg0);
         return ret;
+    };
+    imports.wbg.__wbg_createDocumentFragment_42d904f69d1931e9 = function(arg0) {
+        const ret = getObject(arg0).createDocumentFragment();
+        return addHeapObject(ret);
     };
     imports.wbg.__wbg_createElement_8c9931a732ee2fea = function() { return handleError(function (arg0, arg1, arg2) {
         const ret = getObject(arg0).createElement(getStringFromWasm0(arg1, arg2));
@@ -1136,6 +1550,10 @@ function __wbg_get_imports() {
         const ret = getObject(arg0)[arg1 >>> 0];
         return addHeapObject(ret);
     };
+    imports.wbg.__wbg_get_e27dfaeb6f46bd45 = function(arg0, arg1) {
+        const ret = getObject(arg0)[arg1 >>> 0];
+        return isLikeNone(ret) ? 0 : addHeapObject(ret);
+    };
     imports.wbg.__wbg_hasAttribute_db31090c2e646f57 = function(arg0, arg1, arg2) {
         const ret = getObject(arg0).hasAttribute(getStringFromWasm0(arg1, arg2));
         return ret;
@@ -1148,6 +1566,10 @@ function __wbg_get_imports() {
         const ret = getObject(arg0).height;
         return ret;
     };
+    imports.wbg.__wbg_hidden_44035768fde1148a = function(arg0) {
+        const ret = getObject(arg0).hidden;
+        return ret;
+    };
     imports.wbg.__wbg_hypot_c356ef2c94b13bae = function(arg0, arg1) {
         const ret = Math.hypot(arg0, arg1);
         return ret;
@@ -1158,6 +1580,20 @@ function __wbg_get_imports() {
         const len1 = WASM_VECTOR_LEN;
         getDataViewMemory0().setInt32(arg0 + 4 * 1, len1, true);
         getDataViewMemory0().setInt32(arg0 + 4 * 0, ptr1, true);
+    };
+    imports.wbg.__wbg_insertBefore_c181fb91844cd959 = function() { return handleError(function (arg0, arg1, arg2) {
+        const ret = getObject(arg0).insertBefore(getObject(arg1), getObject(arg2));
+        return addHeapObject(ret);
+    }, arguments) };
+    imports.wbg.__wbg_instanceof_Element_0af65443936d5154 = function(arg0) {
+        let result;
+        try {
+            result = getObject(arg0) instanceof Element;
+        } catch (_) {
+            result = false;
+        }
+        const ret = result;
+        return ret;
     };
     imports.wbg.__wbg_instanceof_Float32Array_01dd91be3195315d = function(arg0) {
         let result;
@@ -1223,6 +1659,10 @@ function __wbg_get_imports() {
         const ret = Object.keys(getObject(arg0));
         return addHeapObject(ret);
     };
+    imports.wbg.__wbg_length_347907d14a9ed873 = function(arg0) {
+        const ret = getObject(arg0).length;
+        return ret;
+    };
     imports.wbg.__wbg_length_3b4f022188ae8db6 = function(arg0) {
         const ret = getObject(arg0).length;
         return ret;
@@ -1255,6 +1695,10 @@ function __wbg_get_imports() {
         const ret = getObject(arg0).match(getObject(arg1));
         return isLikeNone(ret) ? 0 : addHeapObject(ret);
     };
+    imports.wbg.__wbg_matches_33a2000d7f67f964 = function() { return handleError(function (arg0, arg1, arg2) {
+        const ret = getObject(arg0).matches(getStringFromWasm0(arg1, arg2));
+        return ret;
+    }, arguments) };
     imports.wbg.__wbg_naturalHeight_1effe4454cdc755f = function(arg0) {
         const ret = getObject(arg0).naturalHeight;
         return ret;
@@ -1274,7 +1718,7 @@ function __wbg_get_imports() {
                 const a = state0.a;
                 state0.a = 0;
                 try {
-                    return __wbg_adapter_47(a, state0.b, arg0, arg1);
+                    return __wbg_adapter_59(a, state0.b, arg0, arg1);
                 } finally {
                     state0.a = a;
                 }
@@ -1376,6 +1820,10 @@ function __wbg_get_imports() {
         const ret = getObject(arg0).offsetWidth;
         return ret;
     };
+    imports.wbg.__wbg_parentNode_9de97a0e7973ea4e = function(arg0) {
+        const ret = getObject(arg0).parentNode;
+        return isLikeNone(ret) ? 0 : addHeapObject(ret);
+    };
     imports.wbg.__wbg_parseFloat_40655e71a57d91e0 = function(arg0, arg1) {
         const ret = parseFloat(getStringFromWasm0(arg0, arg1));
         return ret;
@@ -1436,6 +1884,9 @@ function __wbg_get_imports() {
     imports.wbg.__wbg_removeItem_9d2669ee3bba6f7d = function() { return handleError(function (arg0, arg1, arg2) {
         getObject(arg0).removeItem(getStringFromWasm0(arg1, arg2));
     }, arguments) };
+    imports.wbg.__wbg_remove_282d941ca37d0c63 = function() { return handleError(function (arg0, arg1, arg2) {
+        getObject(arg0).remove(getStringFromWasm0(arg1, arg2));
+    }, arguments) };
     imports.wbg.__wbg_remove_e2d2659f3128c045 = function(arg0) {
         getObject(arg0).remove();
     };
@@ -1450,6 +1901,10 @@ function __wbg_get_imports() {
         const ret = getObject(arg0).replace(getObject(arg1), getStringFromWasm0(arg2, arg3));
         return addHeapObject(ret);
     };
+    imports.wbg.__wbg_requestAnimationFrame_d7fd890aaefc3246 = function() { return handleError(function (arg0, arg1) {
+        const ret = getObject(arg0).requestAnimationFrame(getObject(arg1));
+        return ret;
+    }, arguments) };
     imports.wbg.__wbg_resolve_4851785c9c5f573d = function(arg0) {
         const ret = Promise.resolve(getObject(arg0));
         return addHeapObject(ret);
@@ -1575,6 +2030,9 @@ function __wbg_get_imports() {
         const ret = typeof window === 'undefined' ? null : window;
         return isLikeNone(ret) ? 0 : addHeapObject(ret);
     };
+    imports.wbg.__wbg_stopPropagation_11d220a858e5e0fb = function(arg0) {
+        getObject(arg0).stopPropagation();
+    };
     imports.wbg.__wbg_stringify_f7ed6987935b4a24 = function() { return handleError(function (arg0) {
         const ret = JSON.stringify(getObject(arg0));
         return addHeapObject(ret);
@@ -1639,40 +2097,56 @@ function __wbg_get_imports() {
         const ret = false;
         return ret;
     };
-    imports.wbg.__wbindgen_closure_wrapper212 = function(arg0, arg1, arg2) {
-        const ret = makeMutClosure(arg0, arg1, 12, __wbg_adapter_38);
+    imports.wbg.__wbindgen_closure_wrapper1038 = function(arg0, arg1, arg2) {
+        const ret = makeClosure(arg0, arg1, 8, __wbg_adapter_41);
         return addHeapObject(ret);
     };
-    imports.wbg.__wbindgen_closure_wrapper3329 = function(arg0, arg1, arg2) {
-        const ret = makeMutClosure(arg0, arg1, 52, __wbg_adapter_38);
+    imports.wbg.__wbindgen_closure_wrapper1040 = function(arg0, arg1, arg2) {
+        const ret = makeClosure(arg0, arg1, 12, __wbg_adapter_44);
         return addHeapObject(ret);
     };
-    imports.wbg.__wbindgen_closure_wrapper948 = function(arg0, arg1, arg2) {
-        const ret = makeMutClosure(arg0, arg1, 8, __wbg_adapter_41);
+    imports.wbg.__wbindgen_closure_wrapper1042 = function(arg0, arg1, arg2) {
+        const ret = makeClosure(arg0, arg1, 8, __wbg_adapter_47);
         return addHeapObject(ret);
     };
-    imports.wbg.__wbindgen_closure_wrapper950 = function(arg0, arg1, arg2) {
-        const ret = makeMutClosure(arg0, arg1, 12, __wbg_adapter_44);
+    imports.wbg.__wbindgen_closure_wrapper1044 = function(arg0, arg1, arg2) {
+        const ret = makeClosure(arg0, arg1, 12, __wbg_adapter_50);
         return addHeapObject(ret);
     };
-    imports.wbg.__wbindgen_closure_wrapper952 = function(arg0, arg1, arg2) {
-        const ret = makeMutClosure(arg0, arg1, 12, __wbg_adapter_47);
+    imports.wbg.__wbindgen_closure_wrapper1046 = function(arg0, arg1, arg2) {
+        const ret = makeMutClosure(arg0, arg1, 12, __wbg_adapter_53);
         return addHeapObject(ret);
     };
-    imports.wbg.__wbindgen_closure_wrapper954 = function(arg0, arg1, arg2) {
-        const ret = makeMutClosure(arg0, arg1, 12, __wbg_adapter_47);
+    imports.wbg.__wbindgen_closure_wrapper1048 = function(arg0, arg1, arg2) {
+        const ret = makeMutClosure(arg0, arg1, 8, __wbg_adapter_56);
         return addHeapObject(ret);
     };
-    imports.wbg.__wbindgen_closure_wrapper956 = function(arg0, arg1, arg2) {
-        const ret = makeMutClosure(arg0, arg1, 12, __wbg_adapter_38);
+    imports.wbg.__wbindgen_closure_wrapper1050 = function(arg0, arg1, arg2) {
+        const ret = makeMutClosure(arg0, arg1, 8, __wbg_adapter_59);
         return addHeapObject(ret);
     };
-    imports.wbg.__wbindgen_closure_wrapper959 = function(arg0, arg1, arg2) {
-        const ret = makeMutClosure(arg0, arg1, 8, __wbg_adapter_54);
+    imports.wbg.__wbindgen_closure_wrapper1052 = function(arg0, arg1, arg2) {
+        const ret = makeMutClosure(arg0, arg1, 8, __wbg_adapter_59);
         return addHeapObject(ret);
     };
-    imports.wbg.__wbindgen_closure_wrapper961 = function(arg0, arg1, arg2) {
-        const ret = makeMutClosure(arg0, arg1, 8, __wbg_adapter_57);
+    imports.wbg.__wbindgen_closure_wrapper1054 = function(arg0, arg1, arg2) {
+        const ret = makeMutClosure(arg0, arg1, 8, __wbg_adapter_38);
+        return addHeapObject(ret);
+    };
+    imports.wbg.__wbindgen_closure_wrapper1057 = function(arg0, arg1, arg2) {
+        const ret = makeMutClosure(arg0, arg1, 12, __wbg_adapter_66);
+        return addHeapObject(ret);
+    };
+    imports.wbg.__wbindgen_closure_wrapper1059 = function(arg0, arg1, arg2) {
+        const ret = makeMutClosure(arg0, arg1, 12, __wbg_adapter_69);
+        return addHeapObject(ret);
+    };
+    imports.wbg.__wbindgen_closure_wrapper222 = function(arg0, arg1, arg2) {
+        const ret = makeMutClosure(arg0, arg1, 8, __wbg_adapter_38);
+        return addHeapObject(ret);
+    };
+    imports.wbg.__wbindgen_closure_wrapper3668 = function(arg0, arg1, arg2) {
+        const ret = makeMutClosure(arg0, arg1, 64, __wbg_adapter_38);
         return addHeapObject(ret);
     };
     imports.wbg.__wbindgen_debug_string = function(arg0, arg1) {

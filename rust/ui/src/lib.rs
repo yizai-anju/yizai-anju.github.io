@@ -15,8 +15,10 @@ mod overlay;
 mod part;
 mod patrol;
 mod pic;
+mod plan;
 mod read;
 mod rules;
+mod shell;
 mod shots;
 mod summary;
 mod tools;
@@ -79,3 +81,42 @@ use wasm_bindgen::prelude::*;
 #[wasm_bindgen] pub fn ineed(f: &str, force: Option<bool>) -> wasm_bindgen::JsValue { insp::need(f, force.unwrap_or(false)) }
 #[wasm_bindgen] pub fn wordBtn(k: &str) -> wasm_bindgen::JsValue { dom::js(&wordset::button(k.into())) }
 #[wasm_bindgen] pub fn wordOpen(k: &str) { wordset::open(k) }
+
+use host::J;
+use wasm_bindgen::JsValue as V;
+#[wasm_bindgen] pub fn bboxes() -> V { plan::boxes().0 }
+#[wasm_bindgen] pub fn bays(f: &str) -> V { host::arr(plan::bays(f).into_iter().map(|b| b.0)) }
+#[wasm_bindgen] pub fn bayList(l: V) -> V { host::arr(plan::bay_list(&J(l).list()).into_iter().map(|b| b.0)) }
+#[wasm_bindgen] pub fn bayBox(b: V) -> V { host::arr(plan::bay_box(&J(b))) }
+#[wasm_bindgen] pub fn colBox(x: f64, y: f64) -> V { host::arr(plan::col_box(x, y)) }
+#[wasm_bindgen] pub fn placeAt(x: f64, y: f64) -> String { plan::place(x, y) }
+#[wasm_bindgen] pub fn blockAt(x: f64) -> String { plan::block_at(x).into() }
+#[wasm_bindgen] pub fn tgBox(tg: V, f: &str) -> V { plan::target(&J(tg).str(), f).unwrap_or(V::NULL) }
+#[wasm_bindgen] pub fn near(x: f64, y: f64, f: &str, m: Option<f64>) -> V { plan::near(x, y, f, m).0 }
+#[wasm_bindgen] pub fn blk(p: V) -> V { dom::js(&plan::block_el(&J(p))) }
+#[wasm_bindgen] pub fn planBox(o: V) -> V { plan::frame(J(o)).0 }
+#[wasm_bindgen] pub fn plan1(f: String) { plan::fetch(f) }
+#[wasm_bindgen] pub fn fsBtns(p: V, up: V, down: V) -> V { let (p, up, down) = (J(p), J(up), J(down)); plan::full(move || { use wasm_bindgen::JsCast; p.0.dyn_ref::<js_sys::Function>()?.call0(&V::NULL).ok()?.dyn_into().ok() }, move || host::run(&up), move || host::run(&down)) }
+#[wasm_bindgen] pub fn fsEnd() { plan::full_end() }
+#[wasm_bindgen] pub fn nearHit(sh: V, e: V) { use wasm_bindgen::JsCast; plan::near_hit(sh.unchecked_ref(), &J(e)) }
+#[wasm_bindgen] pub fn toast(m: V, bad: V) { let b = J(bad); shell::toast_(&J(m).str(), if b.0 == V::from(2.0) { 2 } else { b.yes() as u8 }) }
+#[wasm_bindgen] pub fn busy(b: V, t: String, f: V) -> V { shell::busy_(J(b), t, J(f)) }
+#[wasm_bindgen] pub fn modal(t: V, s: V, b: V, keep: Option<bool>) -> V { shell::dialog(&J(t).str(), &J(s).str(), J(b), keep.unwrap_or(false)) }
+#[wasm_bindgen] pub fn askVoid(t: &str, x: &str, f: V) { shell::ask_void(t, x, J(f)) }
+#[wasm_bindgen] pub fn leave(f: V) { shell::leave_(J(f)) }
+#[wasm_bindgen] pub fn askName(f: V) { shell::ask_name(J(f)) }
+#[wasm_bindgen] pub fn head() { shell::head() }
+#[wasm_bindgen] pub fn phPills() -> V { dom::js(&shell::photo_kinds()) }
+#[wasm_bindgen] pub fn xpicks(t: &str) -> V { shell::picks(t) }
+#[wasm_bindgen] pub fn xwait(t: &str) { shell::wait(t) }
+#[wasm_bindgen] pub fn xout(k: &str) -> V { shell::out(k) }
+#[wasm_bindgen] pub fn xlog(id: V) -> V { dom::js(&shell::log(J(id))) }
+#[wasm_bindgen] pub fn sfail(b: V, e: V, t: Option<String>) { shell::failed(J(b), e, &t.unwrap_or_default()) }
+#[wasm_bindgen] pub fn flash(n: V) { use wasm_bindgen::JsCast; shell::blink(n.unchecked_ref()) }
+#[wasm_bindgen] pub fn tipBar() -> V { shell::tip().map_or(V::NULL, |e| dom::js(&e)) }
+#[wasm_bindgen] pub fn toDet(n: V) { use wasm_bindgen::JsCast; shell::to_detail(n.unchecked_ref()) }
+#[wasm_bindgen] pub fn big(n: &str, s: &str) { shell::show_big(n, s) }
+#[wasm_bindgen] pub fn lookX(u: V, ks: V) -> V { host::later(async move { Ok(shell::upright(J(u), J(ks)).await?.0) }) }
+#[wasm_bindgen] pub fn shotBox(l: V, h: V, g: V, ks: V) -> V { shell::shots(J(l), J(h), J(g), J(ks)).0 }
+#[wasm_bindgen] pub fn shotGet(t: String, id: V) -> V { shell::shot_get(t, J(id)) }
+#[wasm_bindgen] pub fn pboard() -> V { part::board().map_or(V::NULL, |e| dom::js(&e)) }
