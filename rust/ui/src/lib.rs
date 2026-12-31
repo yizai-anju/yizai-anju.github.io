@@ -3,16 +3,25 @@
 mod beam;
 mod beamrule;
 mod boards;
+mod bulk;
 mod cad;
+mod compare;
 mod dom;
 mod home;
 mod host;
 mod lookup;
 mod overlay;
 mod part;
+mod pic;
+mod read;
 mod rules;
+mod shots;
 mod summary;
 mod tools;
+mod vision;
+mod word;
+mod words;
+#[cfg(feature = "wtest")] mod wtest;
 use wasm_bindgen::prelude::*;
 
 #[wasm_bindgen] pub fn start(base: &str) { cad::BASE.with(|b| *b.borrow_mut() = base.to_string()); }
@@ -44,3 +53,21 @@ use wasm_bindgen::prelude::*;
 #[wasm_bindgen] pub fn pGap(f: wasm_bindgen::JsValue, d: wasm_bindgen::JsValue, a: wasm_bindgen::JsValue) -> String { rules::Item::of(&host::J(f)).gap(&host::J(d).str(), &host::J(a).str()) }
 #[wasm_bindgen] pub fn bworkers() -> wasm_bindgen::JsValue { boards::workers().0 }
 #[wasm_bindgen] pub fn bfind(im: wasm_bindgen::JsValue, ks: wasm_bindgen::JsValue) -> js_sys::Promise { boards::find(im, ks) }
+#[wasm_bindgen] pub fn bulk() -> wasm_bindgen::JsValue { bulk::view().map_or(wasm_bindgen::JsValue::NULL, |e| dom::js(&e)) }
+#[wasm_bindgen] pub fn bdraw() { bulk::draw() }
+#[wasm_bindgen] pub fn bset() -> wasm_bindgen::JsValue { bulk::batch().0 }
+#[wasm_bindgen] pub fn turn(im: wasm_bindgen::JsValue, d: f64) -> wasm_bindgen::JsValue { pic::turn(&host::J(im), d).0 }
+#[wasm_bindgen] pub fn thumb(im: wasm_bindgen::JsValue, r: Option<f64>, max: Option<f64>) -> String { pic::thumb(&host::J(im), r.unwrap_or(0.0), max) }
+#[wasm_bindgen] pub fn bigPic(u: wasm_bindgen::JsValue) { pic::big(&host::J(u)) }
+#[wasm_bindgen] pub fn exifDay(f: wasm_bindgen::JsValue) -> wasm_bindgen::JsValue { host::later(async move { Ok(pic::exif(&host::J(f)).await.into()) }) }
+#[wasm_bindgen] pub fn shrink(f: wasm_bindgen::JsValue, m: wasm_bindgen::JsValue, r: Option<f64>, d: Option<String>) -> wasm_bindgen::JsValue { host::later(async move { Ok(pic::shrink(host::J(f), m.is_truthy(), r.unwrap_or(0.0), d.unwrap_or_default()).await?.0) }) }
+#[wasm_bindgen] pub fn ocr(b: String, _n: Option<f64>) -> wasm_bindgen::JsValue { host::later(async move { Ok(read::ocr(b).await?.0) }) }
+#[wasm_bindgen] pub fn look(u: wasm_bindgen::JsValue) -> wasm_bindgen::JsValue { host::later(async move { Ok(read::look(&host::J(u)).await?.0) }) }
+#[wasm_bindgen] pub fn readOne(u: wasm_bindgen::JsValue, bs: wasm_bindgen::JsValue, f: String) -> wasm_bindgen::JsValue { host::later(async move { Ok(read::one(host::J(u), host::J(bs), f).await?.0) }) }
+#[wasm_bindgen] pub fn oxMix(a: wasm_bindgen::JsValue, c: wasm_bindgen::JsValue) -> wasm_bindgen::JsValue { read::mix(host::J(a).some(), host::J(c)).0 }
+#[wasm_bindgen] pub fn photo() { shots::page() }
+#[wasm_bindgen] pub fn upDraw() { shots::draw() }
+#[wasm_bindgen] pub fn fileRow(r: wasm_bindgen::JsValue) -> wasm_bindgen::JsValue { dom::js(&word::file_row(host::J(r))) }
+#[wasm_bindgen] pub fn chkDraw() { word::check_draw() }
+#[wasm_bindgen] pub fn chkPhoto(b: wasm_bindgen::JsValue, u: wasm_bindgen::JsValue) -> wasm_bindgen::JsValue { word::check_photo(host::J(b), host::J(u)) }
+#[wasm_bindgen] pub fn lapShow(b: wasm_bindgen::JsValue) { word::lap_show(host::J(b)) }

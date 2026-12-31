@@ -17,7 +17,11 @@ fn keep(k: &str, e: &El) -> El { r().set(k, js(e)); e.clone() }
 fn prop(e: &HtmlElement, k: &str, v: impl Into<JsValue>) { J(e.clone().into()).set(k, v) }
 fn width() -> f64 { global("innerWidth").num() }
 fn cur() -> String { gs("C") }
-pub fn by_id(id: &str) -> J { if id.is_empty() { return J(JsValue::UNDEFINED) } global("beams").list().into_iter().find(|b| b.g("d").s("id") == id).unwrap_or(J(JsValue::UNDEFINED)) }
+pub fn by_id(id: &str) -> J {
+    // 每換一份梁資料才重建一次對照表
+    type Map = (JsValue, std::collections::HashMap<String, J>); thread_local! { static LAST: RefCell<Option<Map>> = const { RefCell::new(None) }; }
+    if id.is_empty() { return J(JsValue::UNDEFINED) } let l = global("beams"); LAST.with(|m| { let mut m = m.borrow_mut(); if !m.as_ref().is_some_and(|m| m.0 == l.0) { let mut h = std::collections::HashMap::new(); for b in l.list() { h.entry(b.g("d").s("id")).or_insert(b); } *m = Some((l.0, h)) } m.as_ref().unwrap().1.get(id).cloned().unwrap_or(J(JsValue::UNDEFINED)) })
+}
 fn mine() -> Vec<J> { let b = block(); global("beams").list().into_iter().filter(|x| x.g("d").s("block") == b).collect() }
 fn inp(k: &str) -> Option<HtmlElement> { find(&format!("[data-k=\"{k}\"]")) }
 fn typed(k: &str) -> String { inp(k).map(|e| trimmed(&e)).unwrap_or_default() }

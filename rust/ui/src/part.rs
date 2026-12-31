@@ -311,3 +311,5 @@ pub fn docx(btn: &JsValue, two: bool) {
         let id = r.s("id"); if let Some(s) = i.iter().find(|s| s.rec.s("id") == id) { open(s.clone()) } if let Some(m) = issues(&r, "缺").first() { let k = m.at(2).str(); later(420, move || jump(&k)) }
     }, go)
 }
+/// 照片傳完：換上新的紀錄，重畫這一頁
+pub fn refresh() { let p = cur(); if p.yes() { if let Some(i) = spots().iter().find(|i| same(i)) { p.set("rec", if i.rec.yes() { i.rec.0.clone() } else { NULL }) } } pins(); menu(); detail() }

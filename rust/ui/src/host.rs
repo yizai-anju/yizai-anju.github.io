@@ -62,3 +62,28 @@ pub fn mine_of(l: &J) -> Vec<J> { let b = block(); l.list().into_iter().filter(|
 pub fn store_get(k: &str) -> Option<String> { web_sys::window()?.local_storage().ok()??.get_item(k).ok()? }
 pub fn store_set(k: &str, v: &str) { if let Some(s) = web_sys::window().and_then(|w| w.local_storage().ok().flatten()) { let _ = s.set_item(k, v); } }
 pub fn store_del(k: &str) { if let Some(s) = web_sys::window().and_then(|w| w.local_storage().ok().flatten()) { let _ = s.remove_item(k); } }
+impl J {
+    /// 呼叫物件的方法
+    pub fn m(&self, k: &str, a: &[JsValue]) -> J { J(match self.g(k).0.dyn_into::<Function>() { Ok(f) => f.apply(&self.0, &a.iter().collect::<Array>()).unwrap_or_else(|e| wasm_bindgen::throw_val(e)), Err(_) => JsValue::UNDEFINED }) }
+    pub fn none(&self) -> bool { self.0.is_null() || self.0.is_undefined() }
+    /// 有值才給
+    pub fn some(self) -> Option<J> { if self.yes() { Some(self) } else { None } }
+    pub fn push(&self, v: impl Into<JsValue>) { self.0.unchecked_ref::<Array>().push(&v.into()); }
+    /// 複製一份再補上欄位，和 Object.assign({}, a, …) 一樣
+    pub fn copy(&self) -> J { let o = obj(); if self.0.is_object() { js_sys::Object::assign(o.0.unchecked_ref(), self.0.unchecked_ref()); } o }
+    pub fn del(&self, k: &str) { let _ = Reflect::delete_property(self.0.unchecked_ref(), &k.into()); }
+    pub fn has(&self, k: &str) -> bool { self.0.is_object() && Reflect::has(&self.0, &k.into()).unwrap_or(false) }
+}
+impl PartialEq for J { fn eq(&self, o: &J) -> bool { self.0 == o.0 } }
+/// 物件：o!{ 名稱: 值, … }
+#[macro_export] macro_rules! o { ($($k:ident : $v:expr),* $(,)?) => {{ let o = $crate::host::obj(); $(o.set(stringify!($k), $v);)* o }} }
+/// 把 Rust 的非同步流程交給 JavaScript 等
+pub fn later(f: impl std::future::Future<Output = Result<JsValue, JsValue>> + 'static) -> JsValue { wasm_bindgen_futures::future_to_promise(f).into() }
+/// 一次最多 n 個同時做
+pub async fn pool<F: std::future::Future<Output = Result<(), JsValue>> + 'static>(l: Vec<J>, n: usize, f: impl Fn(J) -> F + 'static) -> Result<(), JsValue> {
+    let (n, q, f) = (n.min(l.len()), std::rc::Rc::new(std::cell::RefCell::new(l.into_iter())), std::rc::Rc::new(f));
+    let w = arr((0..n).map(|_| { let (q, f) = (q.clone(), f.clone()); later(async move { loop { let x = q.borrow_mut().next(); let Some(x) = x else { return Ok(JsValue::UNDEFINED) }; f(x).await? } }) }));
+    JsFuture::from(Promise::all(&w)).await.map(|_| ())
+}
+/// 一個 JavaScript 的 new
+pub fn make(class: &str, a: &[JsValue]) -> J { J(Reflect::construct(global(class).0.unchecked_ref(), &a.iter().collect::<Array>()).unwrap_or_else(|e| wasm_bindgen::throw_val(e))) }

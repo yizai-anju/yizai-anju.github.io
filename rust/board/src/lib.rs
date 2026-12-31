@@ -1,6 +1,8 @@
 //! 在照片裡找自檢板：印刷字的分布固定，拿縮小的樣板去對，得到四角、方向、是哪一種表。
 //! 運算順序照原本的 JavaScript 寫，結果要一位不差。
 use js_sys::Math;
+pub mod ctc;
+pub mod paper;
 use std::{cell::OnceCell, cmp::Ordering, collections::{BTreeMap, HashMap, HashSet}, rc::Rc};
 
 pub const TW: usize = 144;
@@ -143,12 +145,24 @@ fn hull(mut p: Vec<P2>) -> Vec<P2> {
 fn min_rect(h: &[P2]) -> Rect {
     let mut best: Option<Rect> = None;
     for i in 0..h.len() { let (a, b) = (h[i], h[(i + 1) % h.len()]); let t = Math::atan2(b[1] - a[1], b[0] - a[0]); let (c, s) = (Math::cos(t), Math::sin(t)); let (mut u0, mut u1, mut v0, mut v1) = (1e9f64, -1e9f64, 1e9f64, -1e9f64); for p in h { let (u, v) = (p[0] * c + p[1] * s, -p[0] * s + p[1] * c); if u < u0 { u0 = u } if u > u1 { u1 = u } if v < v0 { v0 = v } if v > v1 { v1 = v } } let ar = (u1 - u0) * (v1 - v0); if best.is_none_or(|b| ar < b.a) { best = Some(Rect { a: ar, t, u0, u1, v0, v1 }) } }
-    best.unwrap()
+    let b = best.unwrap(); if b.u1 - b.u0 < b.v1 - b.v0 { Rect { a: b.a, t: b.t + std::f64::consts::PI / 2.0, u0: b.v0, u1: b.v1, v0: -b.u1, v1: -b.u0 } } else { b }
 }
 fn fit_line(p: &[P2]) -> P2 {
     let mut w = vec![1f64; p.len()]; let (mut a, mut b) = (0f64, 0f64);
-    for _ in 0..12 { let (mut s, mut x, mut y, mut xx, mut xy) = (0f64, 0f64, 0f64, 0f64, 0f64); for (p, &q) in p.iter().zip(&w) { s += q; x += q * p[0]; y += q * p[1]; xx += q * p[0] * p[0]; xy += q * p[0] * p[1] } let mut d = s * xx - x * x; if d == 0.0 || d.is_nan() { d = 1.0 } a = (s * xy - x * y) / d; b = (y - a * x) / s; let e: Vec<f64> = p.iter().map(|p| (p[1] - a * p[0] - b).abs()).collect(); let mut f = e.clone(); f.sort_by(|x, y| x.partial_cmp(y).unwrap_or(Ordering::Equal)); let m = f[f.len() >> 1].max(0.4); w = e.iter().map(|x| { let z = x / (1.5 * m); 1.0 / ((1.0 + z * z) * (1.0 + z * z)) }).collect() }
+    for _ in 0..12 { let (mut s, mut x, mut y, mut xx, mut xy) = (0f64, 0f64, 0f64, 0f64, 0f64); for (p, &q) in p.iter().zip(&w) { s += q; x += q * p[0]; y += q * p[1]; xx += q * p[0] * p[0]; xy += q * p[0] * p[1] } let mut d = s * xx - x * x; if d == 0.0 || d.is_nan() { d = 1.0 } a = (s * xy - x * y) / d; b = (y - a * x) / s; let e: Vec<f64> = p.iter().map(|p| (p[1] - a * p[0] - b).abs()).collect(); let mut f = e.clone(); f.sort_by(|x, y| x.partial_cmp(y).unwrap_or(Ordering::Equal)); let m = f.get(f.len() >> 1).map_or(f64::NAN, |m| m.max(0.4)); w = e.iter().map(|x| { let z = x / (1.5 * m); 1.0 / ((1.0 + z * z) * (1.0 + z * z)) }).collect() }
     [a, b]
+}
+/// 塗滿一塊，傳回大小和外框的點
+fn flood(m: &[u8], l: &mut [u32], i0: usize, id: u32, w: usize, h: usize) -> (usize, Vec<P2>) {
+    let mut st = vec![i0]; let mut a = 0usize; let mut row: BTreeMap<usize, (usize, usize)> = BTreeMap::new(); l[i0] = id;
+    while let Some(z) = st.pop() { let x = z % w; let y = (z - x) / w; a += 1; let r = row.entry(y).or_insert((x, x)); if x < r.0 { r.0 = x } if x > r.1 { r.1 = x } let mut push = |z: usize| if m[z] != 0 && l[z] == 0 { l[z] = id; st.push(z) }; if x > 0 { push(z - 1) } if x < w - 1 { push(z + 1) } if y > 0 { push(z - w) } if y < h - 1 { push(z + w) } }
+    (a, row.iter().flat_map(|(&y, &(x0, x1))| { let (y, x0, x1) = (y as f64, x0 as f64, x1 as f64 + 1.0); [[x0, y], [x1, y], [x0, y + 1.0], [x1, y + 1.0]] }).collect())
+}
+/// 上下左右四條邊上的點
+fn edges(l: &[u32], id: u32, w: usize, r: &Rect, c0: f64, s0: f64) -> [Vec<P2>; 4] {
+    let (rw, rh) = (r.u1 - r.u0, r.v1 - r.v0); let mut e: [BTreeMap<i64, f64>; 4] = Default::default();
+    for (i2, &v) in l.iter().enumerate() { if v != id { continue } let xi = i2 % w; let (x, y) = (xi as f64 + 0.5, ((i2 - xi) / w) as f64 + 0.5); let (uu, vv) = (x * c0 + y * s0 - r.u0, -x * s0 + y * c0 - r.v0); let (ui, vi) = (round(uu) as i64, round(vv) as i64); let mut put = |j: usize, k: i64, v: f64, less: bool| { let q = e[j].entry(k).or_insert(v); if if less { v < *q } else { v > *q } { *q = v } }; put(0, ui, vv, true); put(1, ui, vv, false); put(2, vi, uu, true); put(3, vi, uu, false) }
+    let pts = |j: usize, n: f64| e[j].iter().filter(|(&k, _)| k as f64 > n * 0.06 && (k as f64) < n * 0.94).map(|(&k, &v)| [k as f64, v]).collect(); [pts(0, rw), pts(1, rw), pts(2, rh), pts(3, rh)]
 }
 struct Cand { q: Quad, f: f64, a: f64 }
 fn quads_of(im: &Photo) -> Vec<Cand> {
@@ -159,17 +173,14 @@ fn quads_of(im: &Photo) -> Vec<Cand> {
     for m0 in &sets { for k in [[5, 3], [7, 9]] {
         let m = boxf(&boxf(m0, w, h, k[0], true), w, h, k[0], false); let m = boxf(&boxf(&m, w, h, k[1], false), w, h, k[1], true); let mut l = vec![0u32; n]; let mut id = 0u32;
         for i0 in 0..n {
-            if m[i0] == 0 || l[i0] != 0 { continue } id += 1; let mut st = vec![i0]; let mut a = 0usize; let mut row: BTreeMap<usize, (usize, usize)> = BTreeMap::new(); l[i0] = id;
-            while let Some(z) = st.pop() { let x = z % w; let y = (z - x) / w; a += 1; let r = row.entry(y).or_insert((x, x)); if x < r.0 { r.0 = x } if x > r.1 { r.1 = x } let mut push = |z: usize| if m[z] != 0 && l[z] == 0 { l[z] = id; st.push(z) }; if x > 0 { push(z - 1) } if x < w - 1 { push(z + 1) } if y > 0 { push(z - w) } if y < h - 1 { push(z + w) } }
+            if m[i0] == 0 || l[i0] != 0 { continue } id += 1; let (a, p) = flood(&m, &mut l, i0, id, w, h);
             let ar = a as f64; if ar < n as f64 * 0.012 || ar > n as f64 * 0.62 { continue }
-            let p = row.iter().flat_map(|(&y, &(x0, x1))| { let (y, x0, x1) = (y as f64, x0 as f64, x1 as f64 + 1.0); [[x0, y], [x1, y], [x0, y + 1.0], [x1, y + 1.0]] }).collect(); let r = min_rect(&hull(p)); let f = ar / r.a; let (rw, rh) = (r.u1 - r.u0, r.v1 - r.v0); let asp = rw / rh; if f < 0.62 || asp > 3.0 { continue }
+            let r = min_rect(&hull(p)); let f = ar / r.a; let (rw, rh) = (r.u1 - r.u0, r.v1 - r.v0); let asp = rw / rh; if f < 0.62 || asp > 3.0 { continue }
             let (c0, s0) = (Math::cos(r.t), Math::sin(r.t));
             let add = |c: &mut Vec<Cand>, u0: f64, u1: f64, v0: f64, v1: f64, k: f64| c.push(Cand { q: [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(|p| [(p[0] * c0 - p[1] * s0) / i.s, (p[0] * s0 + p[1] * c0) / i.s]), f: f * k, a: ar });
             add(&mut c, r.u0, r.u1, r.v0, r.v1, 1.0);
             // 四邊各擬合一條線，處理斜拍的透視
-            let mut e: [BTreeMap<i64, f64>; 4] = Default::default();
-            for (i2, &v) in l.iter().enumerate() { if v != id { continue } let xi = i2 % w; let (x, y) = (xi as f64 + 0.5, ((i2 - xi) / w) as f64 + 0.5); let (uu, vv) = (x * c0 + y * s0 - r.u0, -x * s0 + y * c0 - r.v0); let (ui, vi) = (round(uu) as i64, round(vv) as i64); let mut put = |j: usize, k: i64, v: f64, less: bool| { let q = e[j].entry(k).or_insert(v); if if less { v < *q } else { v > *q } { *q = v } }; put(0, ui, vv, true); put(1, ui, vv, false); put(2, vi, uu, true); put(3, vi, uu, false) }
-            let a4: Vec<Vec<P2>> = e.iter().zip([rw, rw, rh, rh]).map(|(o, n)| o.iter().filter(|(&k, _)| k as f64 > n * 0.06 && (k as f64) < n * 0.94).map(|(&k, &v)| [k as f64, v]).collect()).collect();
+            let a4 = edges(&l, id, w, &r, c0, s0);
             if a4.iter().all(|z| z.len() > 5) {
                 let g: Vec<P2> = a4.iter().map(|p| fit_line(p)).collect(); let x = |h: P2, v: P2| { let y = (h[0] * v[1] + h[1]) / (1.0 - h[0] * v[0]); [v[0] * y + v[1], y] }; let qq = [x(g[0], g[2]), x(g[0], g[3]), x(g[1], g[3]), x(g[1], g[2])]; let ee = [[0.0, 0.0], [rw, 0.0], [rw, rh], [0.0, rh]];
                 if qq.iter().zip(&ee).all(|(p, e)| p[0].is_finite() && p[1].is_finite() && (p[0] - e[0]).abs() < rw * 0.25 && (p[1] - e[1]).abs() < rh * 0.3) { c.push(Cand { q: qq.map(|p| { let (u, v) = (p[0] + r.u0, p[1] + r.v0); [(u * c0 - v * s0) / i.s, (u * s0 + v * c0) / i.s] }), f: f * 1.05, a: ar }) }
@@ -263,3 +274,5 @@ pub fn find(im: &Photo, t: &[Tpl]) -> Option<Found> {
     let b = f.l.first()?; let c2 = f.l.iter().find(|x| x.k != b.k).map_or(0.0, |x| x.c); let q = h_quad(&b.h, b.m.s()); let fi = Math::atan2(q[1][1] - q[0][1], q[1][0] - q[0][0]) * 180.0 / std::f64::consts::PI;
     Some(Found { k: b.k, q, c: b.c, s: b.s, c2, rot: ((round(-fi / 90.0) * 90.0) % 360.0 + 360.0) % 360.0 })
 }
+/// 只列出候選外框（測試用）
+pub fn frames(im: &Photo) -> Vec<f64> { quads_of(im).into_iter().flat_map(|c| c.q.into_iter().flatten().chain([c.f, c.a])).collect() }
