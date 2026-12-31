@@ -8,10 +8,12 @@ mod cad;
 mod compare;
 mod dom;
 mod home;
+mod insp;
 mod host;
 mod lookup;
 mod overlay;
 mod part;
+mod patrol;
 mod pic;
 mod read;
 mod rules;
@@ -21,6 +23,7 @@ mod tools;
 mod vision;
 mod word;
 mod words;
+mod wordset;
 #[cfg(feature = "wtest")] mod wtest;
 use wasm_bindgen::prelude::*;
 
@@ -71,3 +74,8 @@ use wasm_bindgen::prelude::*;
 #[wasm_bindgen] pub fn chkDraw() { word::check_draw() }
 #[wasm_bindgen] pub fn chkPhoto(b: wasm_bindgen::JsValue, u: wasm_bindgen::JsValue) -> wasm_bindgen::JsValue { word::check_photo(host::J(b), host::J(u)) }
 #[wasm_bindgen] pub fn lapShow(b: wasm_bindgen::JsValue) { word::lap_show(host::J(b)) }
+#[wasm_bindgen] pub fn pt() { patrol::draw() }
+#[wasm_bindgen] pub fn insp() { insp::draw() }
+#[wasm_bindgen] pub fn ineed(f: &str, force: Option<bool>) -> wasm_bindgen::JsValue { insp::need(f, force.unwrap_or(false)) }
+#[wasm_bindgen] pub fn wordBtn(k: &str) -> wasm_bindgen::JsValue { dom::js(&wordset::button(k.into())) }
+#[wasm_bindgen] pub fn wordOpen(k: &str) { wordset::open(k) }

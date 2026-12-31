@@ -24,7 +24,7 @@ fn typed(k: &str) -> Option<String> { field(k).map(|e| trimmed(&e)) }
 fn wide(e: &J, k: &str) -> f64 { e.n(k) }
 
 /// 該檢查的一個位置，連同已有的紀錄
-#[derive(Clone)] pub struct Spot { pub rec: J, pub name: String, pub loc: String, x: J, y: J, b: J, d: J, fix: bool }
+#[derive(Clone)] pub struct Spot { pub rec: J, pub name: String, pub loc: String, pub x: J, pub y: J, pub b: J, pub d: J, pub fix: bool }
 pub fn all(k: &str, f: &str) -> Vec<Spot> {
     let (x, by) = (data(f), spec(k).s("by")); let rec: Vec<J> = mine_of(&x.g("list")).into_iter().filter(|r| r.s("kind") == k).collect();
     let mut out: Vec<Spot> = match by.as_str() {
@@ -42,7 +42,7 @@ fn same(i: &Spot) -> bool { let p = cur(); if !p.yes() { return false } if p.g("
 fn label(r: &J) -> String { match pst(r) { 'x' => format!("{} 項不符", issues(r, "不符").len()), 'i' => format!("缺 {} 項", r.g("issues").n("length")), s => st(s).1.into() } }
 fn key(s: &J) -> String { format!("pe|{}|{}|{}|{}", pf(), block(), s.s("kind"), if s.g("fix").yes() { s.s("name") } else if s.g("rec").yes() { s.g("rec").s("id") } else { "new".into() }) }
 
-fn to_det(id: &str) { if let Some(d) = find(id) { call("toDet", &[d.into()]); } }
+pub fn to_det(id: &str) { if let Some(d) = find(id) { call("toDet", &[d.into()]); } }
 fn pins() { let b = global("PBX"); if b.yes() { run(&b.g("pins")) } }
 /// 有照片還沒上傳就先問，沒有才往下做
 pub fn leave(f: impl FnOnce() + 'static) { call("leave", &[go(f)]); }
@@ -100,9 +100,9 @@ fn tap(x: JsValue, y: JsValue) {
     if s.yes() && !s.g("rec").yes() && !dirty(&s) && b == block() { s.set("x", x); s.set("y", y); if let Some(i) = find("#pLoc") { set_val(&i, &loc) } draft(); pins(); to_det("#pDet"); return }
     leave(move || { set("PS", NULL); if b != block() { set("B", b.as_str()); call("save_", &[]); call("part", &[]); } open(fresh(J(x), J(y), loc)) })
 }
-fn method(o: &J, f: &str, a: &[JsValue]) -> Result<J, JsValue> { o.g(f).0.dyn_into::<Function>()?.apply(&o.0, &a.iter().collect::<Array>()).map(J) }
+pub fn method(o: &J, f: &str, a: &[JsValue]) -> Result<J, JsValue> { o.g(f).0.dyn_into::<Function>()?.apply(&o.0, &a.iter().collect::<Array>()).map(J) }
 pub fn dirty(s: &J) -> bool { method(&s.g("sh"), "dirty", &[]).map(|v| v.yes()).unwrap_or(false) }
-fn count(s: &J) -> f64 { method(&s.g("sh"), "count", &[]).map(|v| v.num()).unwrap_or(0.0) }
+pub fn count(s: &J) -> f64 { method(&s.g("sh"), "count", &[]).map(|v| v.num()).unwrap_or(0.0) }
 
 /// 自檢白板：只有空白版
 fn board() -> Option<El> {
