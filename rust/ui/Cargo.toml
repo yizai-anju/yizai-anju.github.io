@@ -11,4 +11,4 @@ wasm-bindgen-futures = "=0.4.50"
 js-sys = "=0.3.77"
 [dependencies.web-sys]
 version = "=0.3.77"
-features = ["Document", "Element", "HtmlElement", "Node", "Window", "Event", "HtmlInputElement", "HtmlSelectElement", "HtmlImageElement", "HtmlCanvasElement", "CanvasRenderingContext2d", "ImageData", "Blob", "BlobPropertyBag", "Url", "Worker", "WorkerOptions", "WorkerType", "MessageEvent", "DomTokenList", "CssStyleDeclaration", "NodeList", "Text"]
+features = ["Document", "Element", "HtmlElement", "Node", "Window", "Event", "HtmlInputElement", "HtmlSelectElement", "HtmlImageElement", "HtmlCanvasElement", "CanvasRenderingContext2d", "ImageData", "Blob", "BlobPropertyBag", "Url", "Worker", "WorkerOptions", "WorkerType", "MessageEvent", "DomTokenList", "CssStyleDeclaration", "NodeList", "Text", "Storage", "HtmlCollection", "EventTarget"]

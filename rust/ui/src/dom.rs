@@ -38,6 +38,7 @@ impl Kid for String { fn put(self, to: &Element) { self.as_str().put(to) } }
 impl<T: Kid> Kid for Option<T> { fn put(self, to: &Element) { if let Some(k) = self { k.put(to) } } }
 impl<T: Kid> Kid for Vec<T> { fn put(self, to: &Element) { for k in self { k.put(to) } } }
 macro_rules! tuple { ($($n:ident)+) => { #[allow(non_snake_case)] impl<$($n: Kid),+> Kid for ($($n,)+) { fn put(self, to: &Element) { let ($($n,)+) = self; $($n.put(to);)+ } } } }
+impl Kid for () { fn put(self, _: &Element) {} }
 tuple!(A B); tuple!(A B C); tuple!(A B C D); tuple!(A B C D E); tuple!(A B C D E F); tuple!(A B C D E F G); tuple!(A B C D E F G H);
 
 pub fn seg(opts: &[(String, String)], v: &str, label: &str, on: impl Fn(&str) + Clone + 'static) -> El {
@@ -49,3 +50,14 @@ pub fn sub(t: &str) -> El { txt("p", t).c("sub") }
 pub fn notice(class: &str, t: &str) -> El { el("div").c(class).k((ic("tri"), t)) }
 pub fn value(e: &El) -> String { J(e.0.clone().into()).s("value") }
 pub fn js(e: &El) -> JsValue { e.0.clone().into() }
+/// JavaScript 那邊給的元件：單一個、一串，或沒有
+impl Kid for J { fn put(self, to: &Element) { if js_sys::Array::is_array(&self.0) { for k in self.list() { k.put(to) } } else if let Ok(n) = self.0.dyn_into::<Node>() { let _ = to.append_child(&n); } } }
+/// 元件目前的值
+pub fn val(e: &HtmlElement) -> String { J(e.clone().into()).s("value") }
+pub fn set_val(e: &HtmlElement, v: &str) { J(e.clone().into()).set("value", v) }
+pub fn trimmed(e: &HtmlElement) -> String { js_trim(&val(e)) }
+pub fn js_trim(v: &str) -> String { js_sys::JsString::from(v).trim().into() }
+/// 開關一個 class
+pub fn mark(e: &HtmlElement, class: &str, on: bool) { let _ = e.class_list().toggle_with_force(class, on); }
+/// 右下角的文字連結
+pub fn lnk(t: &str, f: impl FnMut() + 'static) -> El { btn("lnk", f).t(t) }

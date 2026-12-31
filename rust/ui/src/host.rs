@@ -1,6 +1,6 @@
 //! 和頁面共用的資料、還沒改寫的函式
 use js_sys::{Array, Function, Promise, Reflect};
-use wasm_bindgen::{JsCast, JsValue};
+use wasm_bindgen::{closure::Closure, JsCast, JsValue};
 use wasm_bindgen_futures::JsFuture;
 
 /// 一個 JavaScript 的值；讀不到就是空的，不會出錯
@@ -36,3 +36,29 @@ pub fn stat(b: &J) -> char { if b.g("a").yes() { issues(b) } else { 'n' } }
 pub fn pst(r: &J) -> char { if r.yes() { issues(r) } else { 'n' } }
 fn issues(r: &J) -> char { let l = r.g("issues").list(); if l.is_empty() { 'k' } else if l.iter().any(|i| i.at(0).str() == "不符") { 'x' } else { 'i' } }
 pub fn loc(b: &J) -> String { let (p, d) = (b.g("a").s("place"), b.g("d")); if !p.is_empty() { return p } let (x, y, s) = (d.s("x"), d.s("y"), d.s("side")); if x.is_empty() || y.is_empty() { "位置未定".into() } else { format!("Line X{x}/Line Y{y}{}{s}", if s.is_empty() { "" } else { " " }) } }
+/// 呼叫頁面函式，出錯時拿到錯誤而不是中斷（給非同步的流程用）
+pub fn attempt(f: &str, a: &[JsValue]) -> Result<J, JsValue> { global(f).0.dyn_into::<Function>()?.apply(&JsValue::NULL, &a.iter().collect::<Array>()).map(J) }
+pub async fn api(a: &[JsValue]) -> Result<J, JsValue> { attempt("api", a)?.wait().await }
+/// 把 Rust 函式交給 JavaScript 用
+pub fn func(mut f: impl FnMut() -> JsValue + 'static) -> JsValue { Closure::<dyn FnMut() -> JsValue>::new(move || f()).into_js_value() }
+pub fn go(f: impl FnOnce() + 'static) -> JsValue { Closure::once_into_js(f) }
+pub fn arr<T: Into<JsValue>>(l: impl IntoIterator<Item = T>) -> JsValue { l.into_iter().map(Into::into).collect::<Array>().into() }
+pub fn obj() -> J { J(js_sys::Object::new().into()) }
+pub fn json(v: &J) -> String { js_sys::JSON::stringify(&v.0).ok().and_then(|s| s.as_string()).unwrap_or_default() }
+/// 按鈕在做完之前不能再按
+pub async fn busy(b: &JsValue, text: &str, f: impl std::future::Future<Output = Result<JsValue, JsValue>> + 'static) -> Result<J, JsValue> {
+    let mut f = Some(f); let run = func(move || match f.take() { Some(f) => wasm_bindgen_futures::future_to_promise(f).into(), None => JsValue::UNDEFINED });
+    attempt("busy", &[b.clone(), text.into(), run])?.wait().await
+}
+/// 開對話框，傳回關掉它的函式
+pub fn modal(title: &str, sub: &str, body: JsValue) -> J { call("modal", &[title.into(), sub.into(), body]) }
+pub fn run(f: &J) { if let Ok(f) = f.0.clone().dyn_into::<Function>() { if let Err(e) = f.call0(&JsValue::NULL) { wasm_bindgen::throw_val(e) } } }
+/// 右上角的提示：0 一般、1 要注意、2 不符
+pub fn toast(t: &str, bad: u8) { call("toast", &[t.into(), if bad == 0 { JsValue::UNDEFINED } else { f64::from(bad).into() }]); }
+pub fn block() -> String { gs("B") }
+pub fn pf() -> String { call("pf", &[]).str() }
+/// 只留這一棟的
+pub fn mine_of(l: &J) -> Vec<J> { let b = block(); l.list().into_iter().filter(|o| o.s("block") == b).collect() }
+pub fn store_get(k: &str) -> Option<String> { web_sys::window()?.local_storage().ok()??.get_item(k).ok()? }
+pub fn store_set(k: &str, v: &str) { if let Some(s) = web_sys::window().and_then(|w| w.local_storage().ok().flatten()) { let _ = s.set_item(k, v); } }
+pub fn store_del(k: &str) { if let Some(s) = web_sys::window().and_then(|w| w.local_storage().ok().flatten()) { let _ = s.remove_item(k); } }

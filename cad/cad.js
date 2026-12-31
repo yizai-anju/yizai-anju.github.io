@@ -75,9 +75,10 @@
   import(base + 'app/siteui.js').then(function (m) {
     return m.default({module_or_path: base + 'app/siteui_bg.wasm'}).then(function () {
       m.start(base + 'cad/');
-      var use = function (rs, js) { return function () { if (window.UI !== 'rust') return js(); try { rs() } catch (e) { window.UI = 'js'; window.UIERR = e; if (window.console) console.warn('Rust 畫面出錯，改用原本的版本', e); js() } } };
+      var use = function (rs, js) { return function () { if (window.UI !== 'rust') return js.apply(this, arguments); try { return rs.apply(null, arguments) } catch (e) { window.UI = 'js'; window.UIERR = e; if (window.console) console.warn('Rust 畫面出錯，改用原本的版本', e); return js.apply(this, arguments) } } };
       document.head.append(el('style', {text: '@media(min-width:1024px){.hgrid>.hplan{grid-row:span 2}}'}));
       window.UI = 'rust'; homeV = use(m.home, oh); tool = use(m.tool, ot);
+      ['part', 'pdet', 'pmenu', 'piss', 'popen', 'pgo', 'pdocx'].forEach(function (k) { if (typeof window[k] === 'function') window[k] = use(m[k], window[k]) });
     });
   }).catch(function (e) { window.UI = 'js'; window.UIERR = e });
 })();
