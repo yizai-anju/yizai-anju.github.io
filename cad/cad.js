@@ -68,3 +68,16 @@
   };
   if (V === 'home' && document.querySelector('.b3row')) draw();
 })();
+/* Rust 版畫面（原始碼在 rust/ui）：載入後換掉上面的首頁和工具箱；載入失敗或出錯就繼續用 JavaScript 版。 */
+(function () {
+  if (typeof homeV !== 'function' || typeof tool !== 'function' || !window.WebAssembly) return;
+  var base = document.currentScript.src.replace(/cad\/[^/]*$/, ''), oh = homeV, ot = tool;
+  import(base + 'app/siteui.js').then(function (m) {
+    return m.default({module_or_path: base + 'app/siteui_bg.wasm'}).then(function () {
+      m.start(base + 'cad/');
+      var use = function (rs, js) { return function () { if (window.UI !== 'rust') return js(); try { rs() } catch (e) { window.UI = 'js'; window.UIERR = e; if (window.console) console.warn('Rust 畫面出錯，改用原本的版本', e); js() } } };
+      document.head.append(el('style', {text: '@media(min-width:1024px){.hgrid>.hplan{grid-row:span 2}}'}));
+      window.UI = 'rust'; homeV = use(m.home, oh); tool = use(m.tool, ot);
+    });
+  }).catch(function (e) { window.UI = 'js'; window.UIERR = e });
+})();
