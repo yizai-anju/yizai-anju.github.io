@@ -1,4 +1,4 @@
 CAD to Excel tool
 - libredwg-web.js, wasm.js, libredwg-web.wasm: @mlightcad/libredwg-web 0.10.4, based on GNU LibreDWG, GPL-3.0.
   Source: https://github.com/mlightcad/libredwg-web (import path in libredwg-web.js changed to ./wasm.js)
-- core.js, worker.js, cad.js: also under GPL-3.0. See LICENSE.txt.
+- core.js, worker.js, cad.js, rust.js, cadread.wasm (source in ../rust): also under GPL-3.0. See LICENSE.txt.
