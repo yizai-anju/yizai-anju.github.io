@@ -2,6 +2,7 @@
 //! 工地自檢網站的畫面。一頁一頁從 JavaScript 改寫過來；還沒改寫的頁面和資料由 host 接。
 mod beam;
 mod beamrule;
+mod boards;
 mod cad;
 mod dom;
 mod home;
@@ -41,3 +42,5 @@ use wasm_bindgen::prelude::*;
 #[wasm_bindgen] pub fn fixBar(v: &str) -> String { rules::fix_bar(v) }
 #[wasm_bindgen] pub fn partMeet(kind: &str, d: wasm_bindgen::JsValue, a: wasm_bindgen::JsValue) -> bool { rules::meet(kind, &host::J(d).str(), &host::J(a).str()) }
 #[wasm_bindgen] pub fn pGap(f: wasm_bindgen::JsValue, d: wasm_bindgen::JsValue, a: wasm_bindgen::JsValue) -> String { rules::Item::of(&host::J(f)).gap(&host::J(d).str(), &host::J(a).str()) }
+#[wasm_bindgen] pub fn bworkers() -> wasm_bindgen::JsValue { boards::workers().0 }
+#[wasm_bindgen] pub fn bfind(im: wasm_bindgen::JsValue, ks: wasm_bindgen::JsValue) -> js_sys::Promise { boards::find(im, ks) }

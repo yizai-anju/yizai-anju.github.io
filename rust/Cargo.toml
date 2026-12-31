@@ -1,5 +1,5 @@
 [workspace]
-members = ["cad", "ui"]
+members = ["board", "cad", "ui"]
 resolver = "2"
 [profile.release]
 opt-level = "s"
@@ -7,3 +7,5 @@ lto = true
 codegen-units = 1
 panic = "abort"
 strip = true
+[profile.release.package.board]
+opt-level = 3

@@ -78,7 +78,7 @@
       var use = function (rs, js) { return function () { if (window.UI !== 'rust') return js.apply(this, arguments); try { return rs.apply(null, arguments) } catch (e) { window.UI = 'js'; window.UIERR = e; if (window.console) console.warn('Rust 畫面出錯，改用原本的版本', e); return js.apply(this, arguments) } } };
       document.head.append(el('style', {text: '@media(min-width:1024px){.hgrid>.hplan{grid-row:span 2}}'}));
       window.UI = 'rust'; homeV = use(m.home, oh); tool = use(m.tool, ot);
-      ['part', 'pdet', 'pmenu', 'piss', 'popen', 'pgo', 'pdocx', 'fill', 'nob', 'sheet', 'menu', 'paint', 'pick', 'home_', 'detail', 'issues', 'sync', 'draft', 'live', 'limPop', 'bLive', 'fixBar', 'partMeet', 'pGap'].forEach(function (k) { if (typeof window[k] === 'function') window[k] = use(m[k], window[k]) });
+      ['part', 'pdet', 'pmenu', 'piss', 'popen', 'pgo', 'pdocx', 'fill', 'nob', 'sheet', 'menu', 'paint', 'pick', 'home_', 'detail', 'issues', 'sync', 'draft', 'live', 'limPop', 'bLive', 'fixBar', 'partMeet', 'pGap', 'bworkers', 'bfind'].forEach(function (k) { if (typeof window[k] === 'function') window[k] = use(m[k], window[k]) });
     });
   }).catch(function (e) { window.UI = 'js'; window.UIERR = e });
 })();
